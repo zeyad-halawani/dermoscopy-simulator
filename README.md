@@ -10,7 +10,7 @@ It is an educational MVP. It is not a medical device, not a hospital protocol, a
 2. Double-click `index.html`. It runs from the `file://` protocol.
 3. No install, no server, and no internet. Progress stays in this browser (`localStorage` key `dermoscopy-sim-v1`).
 
-Arabic interface: the **ع** button. Layout switches to RTL. Clinical teaching paragraphs stay in English in this version. Buttons, navigation, scores and feedback labels switch.
+Arabic interface: the **ع** button. Layout switches to RTL. Case stems, explanations, feedback, the two-step algorithm, the 3-point checklist, the pocket card, and the nail and keratinocyte modules switch with it. Medical terms stay in English in brackets where that helps. The wording is Modern Standard Arabic and has not had a dermatologist's edit.
 
 Phone layout is the default. It also works on a desktop browser.
 
@@ -25,6 +25,8 @@ Each case has a constructed Medina clinic history (duration, change, risk, worry
 - **Learn** — polarised versus non-polarised light, structures, the two-step algorithm, the 3-point checklist, acral patterns, and a skin-of-colour gap note.
 - **Patterns** — global patterns (reticular, homogeneous, starburst, multicomponent, parallel furrow, parallel ridge, plus SK, dermatofibroma and BCC patterns) and a short quiz.
 - **Cases** — 36 real ISIC cases. Each asks step 1, step 2, the 3-point score, and a family-medicine action (reassure, monitor, refer, excise), with immediate feedback.
+- **Nails** — 6 cases: regular longitudinal melanonychia, melanoma red flags (Hutchinson sign, width, irregular lines, single digit, triangle), subungual haematoma, and multiple regular bands drawn on darker skin.
+- **SCC / AK** — 12 cases: strawberry pattern, follicular openings with a rosette drawing, red pseudonetwork, Bowen, invasive SCC, BCC as a differential, and Fitzpatrick IV–V clinical photographs. Each case asks treat in clinic, routine referral, or an urgent two-week-wait referral under NICE NG12.
 - **Drills** — tap the structure, side-by-side compare, and a 60-second sort.
 - **Progress** — missed cases and a simple spaced review (wrong answers are due immediately; a fully correct review waits 1 day, then 3, then longer).
 - **Cheat sheet** — one page, printable.
@@ -35,13 +37,17 @@ There is no login, payment, course, or certificate.
 
 ## Images in this build
 
-All 50 photographs are from the [ISIC Archive](https://www.isic-archive.com/). Each file is named with its ISIC id. The per-image licence is the archive field `copyright_license`. Full rows (attribution, confirmation, Fitzpatrick type, source URL) are on the Credits screen and in `tools/image_meta.json`.
+The original 50 photographs are from the [ISIC Archive](https://www.isic-archive.com/). Each of those files is named with its ISIC id. The per-image licence is the archive field `copyright_license`. Later rounds add Wikimedia Commons photographs and original schematics. Full rows (attribution, confirmation, Fitzpatrick type, source URL) are on the Credits screen, in `tools/image_meta.json` for the first 50, and in `tools/licence-manifest.json` for the whole app.
 
-| Licence field | Images | Commercial use |
-| --- | ---: | --- |
-| CC-0 | 40 | Allowed. Attribution is not required by CC0; it is shown anyway. |
-| CC-BY | 10 | Allowed if the attribution stays with the image. |
-| CC-BY-NC | 0 | None included, so a later paid edition does not have to swap these out. |
+The pigmented-lesion bank is unchanged: 40 CC-0 and 10 CC-BY, and 0 CC-BY-NC. The nail and keratinocyte round adds photographs and drawings. Unique files are counted in `tools/licence-manifest.json` (a shared BCC photograph is counted once).
+
+| Licence | Meaning in this app |
+| --- | --- |
+| CC-0 | ISIC `copyright_license` CC-0. Attribution is shown anyway. |
+| CC-BY | ISIC field CC-BY, or a Commons file under CC BY 4.0. Attribution stays with the image. |
+| CC-BY-SA | Commons files under CC BY-SA 4.0. Attribution and share-alike stay with the image. |
+| schematic | Original drawing in `assets/img/schematic/`. Not a photograph. |
+| CC-BY-NC | None. The audit exits if this count is not 0. |
 
 | | Count |
 | --- | ---: |
@@ -69,7 +75,8 @@ Fitzpatrick labels are used only when ISIC recorded `fitzpatrick_skin_type`. Not
 - Type V and VI **dermoscopy** under CC-BY exists in large numbers, but in this search the diagnosis is only “Benign”, from one contributor’s clinical assessment, not histopathology. Six of those are in the learn gallery and are not quiz ground truth.
 - Type V–VI images with histopathology and a specific diagnosis under CC-BY were **clinical close-ups**, not dermoscopy (BCC, naevus, seborrhoeic keratosis). They are badged “Clinical photograph — not dermoscopy”.
 - No CC-0 or CC-BY dermoscopic image of a specified malignant diagnosis on Fitzpatrick V or VI was found to include.
-- Nail unit: ISIC `anatom_site_special` fingernail and toenail returned **zero** images under CC-0, CC-BY and CC-BY-NC. Nail melanoma is described in the lesson and is not illustrated.
+- Nail unit: a fresh ISIC search still returned no CC-0 or CC-BY dermoscopic image of a fingernail or toenail. The nail module uses two Wikimedia Commons clinical photographs (CC BY 4.0 and CC BY-SA 4.0) and four original schematics. The ethnic-band drawing is not a Fitzpatrick label.
+- Keratinocyte module: ISIC CC-0 dermoscopy of actinic keratosis, Bowen disease, and invasive squamous cell carcinoma; one reused CC-0 BCC; four CC-BY clinical close-ups on Fitzpatrick IV or V from the Federal University of Espírito Santo; one Commons Bowen dermoscopy under CC BY-SA 4.0. Rosettes and white circles are drawings, because the kept facial frames are contact non-polarised or do not show those signs clearly.
 
 ## Datasets and projects surveyed
 
@@ -110,13 +117,13 @@ The application code is original. Nothing is fetched at runtime.
 ## Still to do
 
 - A dermatologist should sign off every 3-point tick, hotspot and management key. Those ticks are a teaching read for this MVP, not an ISIC annotation.
-- Fitzpatrick V–VI dermoscopy with a specific histology and a commercial-friendly licence.
-- A nail module, once a licence-clear set exists.
+- Dermoscopic nail photographs under CC-0 or CC-BY. This round used clinical photographs and schematics.
+- Fitzpatrick V–VI dermoscopy of a specified malignant diagnosis under CC-0 or CC-BY. The new darker-skin squamous-cell and actinic-keratosis images are clinical close-ups.
+- A dermatologist's edit of the Arabic teaching text and of every checklist tick.
 - True same-lesion polarised / non-polarised pairs with a published lesion id.
-- Arabic translation of the teaching paragraphs.
 - Globular, lattice and fibrillar frames chosen by a second reader. Globular was not assigned to a case, because that call was not secure.
-- SCC, actinic keratosis, Merkel cell carcinoma, mucosa.
-- An Arabic pocket card after the wording is agreed.
+- Merkel cell carcinoma and mucosal sites.
+- A four-dot rosette and follicular white circles on a real polarised photograph with a clear licence. Both signs are drawings in this round.
 
 ## GitHub Pages
 

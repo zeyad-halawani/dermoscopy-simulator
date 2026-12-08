@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 980" role="img" aria-labelledby="t">
+  <title id="t">Schematic of an irregular triangular nail band with Hutchinson pigment on the folds</title>
+  <rect width="800" height="980" fill="#f6efe6"/>
+  <rect x="210" y="30" width="380" height="900" rx="160" fill="#e4c2a2"/>
+  <path d="M250 250c50-80 250-80 300 0 12 20-24 78-150 78S238 270 250 250z" fill="#d2ae8e"/>
+  <path d="M268 236c40-28 180-36 250-8 8 28-20 46-70 40-40 18-120 22-160-8-18-16-28-20-20-24z" fill="#5a341c"/>
+  <path d="M250 210c18 40 8 70-6 78-20-10-28-40-16-78z" fill="#5a341c"/>
+  <path d="M560 230c8 36-2 70-16 78 22-8 30-40 16-78z" fill="#4a2c18"/>
+  <rect x="290" y="250" width="220" height="470" rx="28" fill="#fbf6f0" stroke="#c8ad93" stroke-width="4"/>
+  <path d="M330 300 L470 300 L430 690 L360 690 Z" fill="#8a5a32" opacity="0.35"/>
+  <g stroke-linecap="round" fill="none">
+    <path d="M360 320 C358 420 372 520 348 680" stroke="#2b1a12" stroke-width="16"/>
+    <path d="M400 310 C430 430 390 540 424 690" stroke="#6b4428" stroke-width="8"/>
+    <path d="M430 330 C410 450 450 560 400 660" stroke="#1c1c1c" stroke-width="5"/>
+    <path d="M455 340 C448 400 470 430 460 470" stroke="#3d3d3d" stroke-width="7"/>
+    <path d="M340 360 C348 390 330 410 338 450" stroke="#8d6a48" stroke-width="4"/>
+  </g>
+  <rect x="290" y="686" width="220" height="34" rx="4" fill="#fffaf6"/>
+</svg>

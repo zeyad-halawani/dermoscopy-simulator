@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 640" role="img" aria-labelledby="t">
+  <title id="t">Schematic of the four-dot rosette sign under polarised light</title>
+  <rect width="800" height="640" fill="#f0b8a8"/>
+  <g fill="#e38b78">
+    <circle cx="180" cy="160" r="70"/>
+    <circle cx="420" cy="220" r="90"/>
+    <circle cx="620" cy="420" r="80"/>
+  </g>
+  <g>
+    <g transform="translate(420 220)">
+      <circle r="18" fill="#fff6ea"/>
+      <circle cx="-26" cy="-26" r="14" fill="#fff"/>
+      <circle cx="26" cy="-26" r="14" fill="#fff"/>
+      <circle cx="-26" cy="26" r="14" fill="#fff"/>
+      <circle cx="26" cy="26" r="14" fill="#fff"/>
+    </g>
+    <g transform="translate(180 160)">
+      <circle r="12" fill="#fff6ea"/>
+      <circle cx="-18" cy="-16" r="9" fill="#fff"/>
+      <circle cx="18" cy="-16" r="9" fill="#fff"/>
+      <circle cx="-18" cy="16" r="9" fill="#fff"/>
+      <circle cx="18" cy="16" r="9" fill="#fff"/>
+    </g>
+  </g>
+</svg>

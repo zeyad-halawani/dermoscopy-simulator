@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 980" role="img" aria-labelledby="t">
+  <title id="t">Schematic of a widening triangular nail band with a clear proximal fold</title>
+  <rect width="800" height="980" fill="#f6efe6"/>
+  <rect x="220" y="30" width="360" height="900" rx="150" fill="#e4c2a2"/>
+  <path d="M260 250c46-74 234-74 280 0 10 18-22 72-140 72S250 268 260 250z" fill="#d2ae8e"/>
+  <rect x="295" y="250" width="210" height="460" rx="28" fill="#fbf6f0" stroke="#c8ad93" stroke-width="4"/>
+  <path d="M340 300 L460 300 L420 680 L372 680 Z" fill="#a56b3c" opacity="0.45"/>
+  <g stroke="#4a2c18" stroke-linecap="round" fill="none">
+    <path d="M355 315 C352 430 370 540 368 675" stroke-width="10"/>
+    <path d="M400 312 C418 450 390 560 408 678" stroke-width="6"/>
+    <path d="M440 320 C430 420 455 500 428 670" stroke-width="12"/>
+  </g>
+  <rect x="295" y="676" width="210" height="34" rx="4" fill="#fffaf6"/>
+</svg>

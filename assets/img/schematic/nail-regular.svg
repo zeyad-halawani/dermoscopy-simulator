@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 980" role="img" aria-labelledby="t">
+  <title id="t">Schematic of a regular narrow longitudinal nail band</title>
+  <rect width="800" height="980" fill="#f6efe6"/>
+  <rect x="230" y="30" width="340" height="900" rx="150" fill="#e4c2a2"/>
+  <path d="M270 250c40-70 220-70 260 0 10 18-20 70-130 70S260 268 270 250z" fill="#d2ae8e"/>
+  <rect x="300" y="250" width="200" height="460" rx="28" fill="#fbf6f0" stroke="#c8ad93" stroke-width="4"/>
+  <path d="M312 292c50 70 126 70 176 0v-18c-50 52-126 52-176 0z" fill="#f0ddd0"/>
+  <g stroke="#6a3b24" stroke-width="7" stroke-linecap="round">
+    <line x1="352" y1="310" x2="352" y2="680"/>
+    <line x1="386" y1="310" x2="386" y2="680"/>
+    <line x1="420" y1="310" x2="420" y2="680"/>
+    <line x1="454" y1="310" x2="454" y2="680"/>
+  </g>
+  <rect x="300" y="676" width="200" height="34" rx="4" fill="#fffaf6"/>
+</svg>

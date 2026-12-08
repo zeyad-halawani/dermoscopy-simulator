@@ -35,6 +35,20 @@
   }
   function lang() { return S.lang === "ar" ? "ar" : "en"; }
   function t(k) { return D.t(k); }
+  function tx(en, ar) { return lang() === "ar" && ar ? ar : en; }
+  function field(obj, key) {
+    if (!obj) return "";
+    const ar = obj[key + "Ar"];
+    return lang() === "ar" && ar ? ar : (obj[key] || "");
+  }
+  let msession = null;
+  function moduleCases(name) { return (D.moduleCases || []).filter(c => c.module === name); }
+  function moduleById(id) { return (D.moduleCases || []).find(c => c.id === id) || null; }
+  function activeScope() {
+    if (route === "lab") return lab && lab.scope;
+    if (route === "nailcase" || route === "keratincase") return msession && msession.scope;
+    return session && session.scope;
+  }
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -87,7 +101,8 @@
     $$("[data-go]").forEach(b => {
       const tab = b.getAttribute("data-go");
       const drillOn = (route === "spot" || route === "compare" || route === "rapid" || route === "lab") && tab === "drills";
-      b.classList.toggle("on", tab === route || (route === "case" && tab === "cases") || drillOn);
+      const moduleOn = ((route === "nail" || route === "nailcase") && tab === "nail") || ((route === "keratin" || route === "keratincase") && tab === "keratin");
+      b.classList.toggle("on", tab === route || (route === "case" && tab === "cases") || drillOn || moduleOn);
       const k = b.getAttribute("data-i");
       if (k) b.textContent = t(k);
     });
@@ -96,14 +111,17 @@
       home: viewHome, learn: viewLearn, patterns: viewPatterns, cases: viewCases,
       case: viewCase, lab: viewLab, drills: viewDrills, spot: viewSpot, compare: viewCompare,
       rapid: viewRapid, progress: viewProgress, sheet: viewSheet, refs: viewRefs,
-      credits: viewCredits, roadmap: viewRoad
+      credits: viewCredits, roadmap: viewRoad,
+      nail: function () { return viewModule("nail"); },
+      keratin: function () { return viewModule("keratin"); },
+      nailcase: viewModuleCase, keratincase: viewModuleCase
     };
     main.innerHTML = (views[route] || viewHome)();
     main.querySelectorAll("img").forEach(img => {
       img.addEventListener("error", () => { img.alt = img.alt || "missing image"; });
     });
-    bindScope(route === "lab" ? (lab && lab.scope) : (session && session.scope));
-    const key = route + "|" + (session ? session.id + ":" + session.step : "") + "|" + (lab ? lab.id : "");
+    bindScope(activeScope());
+    const key = route + "|" + (session ? session.id + ":" + session.step : "") + "|" + (msession ? msession.id + ":" + msession.step : "") + "|" + (lab ? lab.id : "");
     if (key !== scrollKey) { scrollKey = key; window.scrollTo(0, 0); }
   }
 
@@ -132,12 +150,16 @@
         <li><b>${m.darkerQuiz || 0}</b> ${lang() === "ar" ? "فيتزباتريك ٤ في الاختبار" : "Fitzpatrick IV in the quiz"}</li>
         <li><b>${m.darkerAll || 0}</b> ${lang() === "ar" ? "صور من النوع ٤–٦" : "images on type IV–VI"}</li>
         <li><b>${m.acralQuiz || 0}</b> ${lang() === "ar" ? "حالات أكرا" : "acral quiz cases"}</li>
-        <li dir="ltr"><b>${(m.byLicense && m.byLicense["CC-0"]) || 0}</b> CC-0 · <b>${(m.byLicense && m.byLicense["CC-BY"]) || 0}</b> CC-BY · <b>${m.ccByNc || 0}</b> CC-BY-NC</li>
+        <li><b>${moduleCases("nail").length}</b> ${lang() === "ar" ? "حالات أظافر" : "nail cases"}</li>
+        <li><b>${moduleCases("keratin").length}</b> ${lang() === "ar" ? "حالات حرشفية وتقران" : "SCC / AK cases"}</li>
+        <li dir="ltr"><b>${licenceTallies(creditPool())["CC-0"]}</b> CC-0 · <b>${licenceTallies(creditPool())["CC-BY"]}</b> CC-BY · <b>${licenceTallies(creditPool())["CC-BY-SA"]}</b> CC-BY-SA · <b>${licenceTallies(creditPool()).schematic}</b> schematic · <b>${licenceTallies(creditPool()).nc}</b> CC-BY-NC</li>
       </ul>
       <div class="blocks">
         ${cardLink("learn", t("tabLearn"), t("cardLearn"))}
         ${cardLink("patterns", t("tabPatterns"), t("cardPatterns"))}
         ${cardLink("cases", t("tabCases"), t("cardCases"))}
+        ${cardLink("nail", t("tabNail"), t("cardNail"))}
+        ${cardLink("keratin", t("tabKeratin"), t("cardKeratin"))}
         ${cardLink("drills", t("tabDrills"), t("cardDrills"))}
         ${cardLink("sheet", t("moreSheet"), t("cardSheet"))}
         ${cardLink("progress", t("tabProgress"), t("cardReview"))}
@@ -148,7 +170,7 @@
   function viewLearn() {
     const lessons = D.LESSONS || [];
     const cur = lessons.find(l => l.id === lessonId) || lessons[0];
-    const nav = lessons.map(l => `<button class="chip ${l.id === cur.id ? "on" : ""}" data-lesson="${l.id}">${esc(l.title)}</button>`).join("");
+    const nav = lessons.map(l => `<button class="chip ${l.id === cur.id ? "on" : ""}" data-lesson="${l.id}">${esc(field(l, "title"))}</button>`).join("");
     let extra = "";
     if (cur.id === "light") extra = pairBlock("ISIC_0020958", "ISIC_0020959");
     if (cur.id === "structures") extra = exampleRow(["ISIC_0010369", "ISIC_0001104", "ISIC_0001159", "ISIC_2343627", "ISIC_0001115"]);
@@ -159,14 +181,16 @@
     return `<section>
       <h1>${esc(t("tabLearn"))}</h1>
       <div class="chips">${nav}</div>
-      <article class="prose"><h2>${esc(cur.title)}</h2>${cur.html}${extra}</article>
+      <article class="prose"><h2>${esc(field(cur, "title"))}</h2>${field(cur, "html")}${extra}</article>
     </section>`;
   }
 
   function gapBlock() {
     const g = (D.gallery || []).filter(c => (c.tags || []).some(t => t.indexOf("fitz-") === 0 || t === "clinical"));
     return `<div class="callout"><b>${esc(t("gapTitle"))}</b>
-      <p>Fitzpatrick IV in the quiz is histopathology-confirmed dermoscopy under CC-0 (melanoma, naevus, blue naevus, dermatofibroma, seborrhoeic keratosis, lentigo). Fitzpatrick V and VI dermoscopic images in the CC-BY set are labelled only “Benign”, by a single contributor, not by histopathology. The clinical close-ups are marked as such and are not scored as dermoscopy.</p>
+      <p>${lang() === "ar"
+        ? "فيتزباتريك ٤ في الاختبار تنظير مؤكد نسيجياً تحت CC-0 (ميلانوما، وحمة، وحمة زرقاء، ورم ليفي جلدي، تقران مثّي، نمشة). صور التنظير لفيتزباتريك ٥ و٦ في مجموعة CC-BY موسومة «سليمة» فقط، من مساهم واحد، لا بالتشريح النسيجي. الصور السريرية القريبة معلَّمة كذلك ولا تُسجَّل كتنظير. وحدة الخلايا المتقرنة تضيف صوراً سريرية لفيتزباتريك ٤ و٥ لتقران سفعي وسرطانة حرشفية برخصة CC-BY."
+        : "Fitzpatrick IV in the quiz is histopathology-confirmed dermoscopy under CC-0 (melanoma, naevus, blue naevus, dermatofibroma, seborrhoeic keratosis, lentigo). Fitzpatrick V and VI dermoscopic images in the CC-BY set are labelled only “Benign”, by a single contributor, not by histopathology. The clinical close-ups are marked as such and are not scored as dermoscopy. The keratinocyte module adds Fitzpatrick IV and V clinical photographs of actinic keratosis and squamous cell carcinoma under CC-BY."}</p>
       </div><div class="thumbs">${g.map(c => thumb(c)).join("")}</div>`;
   }
 
@@ -211,7 +235,7 @@
   }
 
   function viewPatterns() {
-    const info = (D.PATTERN_INFO || []).map(p => `<li><b>${esc(pname(p[0]))}</b> — ${esc(p[2])}</li>`).join("");
+    const info = (D.PATTERN_INFO || []).map(p => `<li><b>${esc(pname(p[0]))}</b> — ${esc(lang() === "ar" && p[3] ? p[3] : p[2])}</li>`).join("");
     const q = pattern || { i: 0, done: false, ok: 0, picked: null, revealed: false };
     pattern = q;
     const bank = D.PATTERN_QUIZ || [];
@@ -308,12 +332,13 @@
 
   function vignetteCard(c) {
     const v = D.vignetteFor(c);
+    const ar = lang() === "ar";
     return `<article class="vignette"><b>${esc(t("vignetteTitle"))}</b>
-      <p>${esc(v.who)}. ${esc(v.site)}${v.skin ? ". " + esc(v.skin) : ""}.</p>
-      <p>${esc(v.duration)} ${esc(v.change)}</p>
-      <p>${esc(v.risks)}</p>
-      <p><b>${esc(v.worry)}</b></p>
-      <p class="note">${esc(v.setting)} ${esc(t("vignetteNote"))}</p>
+      <p>${esc(ar ? v.whoAr : v.who)}. ${esc(ar ? v.siteAr : v.site)}${(!ar && v.skin) ? ". " + esc(v.skin) : ""}${ar && v.skinAr ? ". " + esc(v.skinAr) : ""}.</p>
+      <p>${esc(ar ? v.durationAr : v.duration)} ${esc(ar ? v.changeAr : v.change)}</p>
+      <p>${esc(ar ? v.risksAr : v.risks)}</p>
+      <p><b>${esc(ar ? v.worryAr : v.worry)}</b></p>
+      <p class="note">${esc(ar ? v.settingAr : v.setting)} ${esc(t("vignetteNote"))}</p>
     </article>`;
   }
 
@@ -324,7 +349,7 @@
     const chip = (key, label, pressed, extra) => `<button type="button" class="chip" data-scope="${key}" aria-pressed="${pressed ? "true" : "false"}" ${extra || ""}>${esc(label)}</button>`;
     return `<div class="scope-well" data-well="1">
         <div class="${cls}" data-stage="1">
-          <img class="base" src="${esc(c.file)}" alt="${esc(t("dermoBadge") + " " + c.id)}">
+          <img class="base${(c.schematic || /\.svg$/i.test(c.file || "") || String(c.imageType || "").indexOf("clinical") === 0) ? " fit" : ""}" src="${esc(c.file)}" alt="${esc((c.schematic ? t("schematicBadge") : t("dermoBadge")) + " " + c.id)}">
           ${pair ? `<img class="alt" src="${esc(pair.file)}" alt="${esc(pair.dermoscopicType || "paired light")}">` : ""}
           ${scope.hair ? `<div class="ov hair"></div>` : ""}
           ${scope.gel ? `<div class="ov gel"></div>` : ""}
@@ -460,7 +485,14 @@
   }
 
   function trapLine(c) {
-    const lines = {
+    const lines = lang() === "ar" ? {
+      bcc: "درجة صفر في قائمة النقاط الثلاث لا تبرئ الأوعية المتفرعة (arborising vessels). السرطانة القاعدية تُحوَّل ولا تُطمأن.",
+      melanoma: "ميلانوما العقيدات والأكرا غالباً بلا شبكة صباغية. درجة أقل من ٢ قد تظل ميلانوما. نمط القمة المتوازي يكفي.",
+      df: "الشبكة الخفيفة عند حافة الورم الليفي الجلدي ليست شبكة ميلانوما غير نمطية.",
+      sk: "لا ترسل تقراناً مثّياً نمطياً في الفرع الميلانيني.",
+      vascular: "بحيرة سوداء متخثرة واحدة داخل آفة من بحيرات ليست ميلانوما.",
+      naevus: "النمط النجمي عند البالغ، أو آفة زرقاء مجهولة المدة، ليست طمأنة ثم نسيان."
+    } : {
       bcc: "A 3-point score of 0 does not clear arborising vessels. BCC is referred, not reassured.",
       melanoma: "Nodular and acral melanomas often have no pigment network. A checklist under 2 can still be a melanoma. Parallel ridge is enough.",
       df: "The faint rim network of a dermatofibroma is not an atypical melanoma network.",
@@ -468,19 +500,53 @@
       vascular: "One black thrombosed lacune inside a lesion made of lacunes is not a melanoma.",
       naevus: "An adult starburst, or a blue lesion of unknown duration, is not reassure-and-forget."
     };
-    return lines[c.group] || "If the frame is dirty, retake it before you name a structure.";
+    return lines[c.group] || tx(
+      "If the frame is dirty, retake it before you name a structure.",
+      "إذا كان الإطار وسخاً، أعد الالتقاط قبل أن تسمّي تركيباً."
+    );
+  }
+
+  function explainOf(c) {
+    if (lang() === "ar") {
+      if (c.explainAr) return c.explainAr;
+      if (D.explainAr && D.explainAr[c.id]) return D.explainAr[c.id];
+    }
+    return c.explain;
   }
 
   function letterText(c) {
     const v = D.vignetteFor(c);
     const n = D.niceScore(v.nice);
     const ask = c.mgmt === "excise"
-      ? "Urgent dermatology or surgical review for excision. Please do not book routine monitoring."
+      ? tx("Urgent dermatology or surgical review for excision. Please do not book routine monitoring.", "مراجعة جلدية أو جراحية عاجلة للاستئصال. يُرجى عدم حجز مراقبة اعتيادية.")
       : c.mgmt === "refer"
-        ? "Dermatology referral for biopsy or excision. I have not reassured the patient."
+        ? tx("Dermatology referral for biopsy or excision. I have not reassured the patient.", "تحويل للجلدية للخزعة أو الاستئصال. لم أطمئن المريض.")
         : c.mgmt === "monitor"
-          ? "I will take clinical and dermoscopic photographs today and repeat them at 3 months, and refer if the lesion changes. NICE NG12 score from this vignette is under 3."
-          : "No referral. Safety-net: return if it changes, bleeds, or looks different from the patient's other moles.";
+          ? tx("I will take clinical and dermoscopic photographs today and repeat them at 3 months, and refer if the lesion changes. NICE NG12 score from this vignette is under 3.", "سألتقط صوراً سريرية وتنظيرية اليوم وأعيدها بعد ٣ أشهر، وأحوّل إذا تغيّرت الآفة. درجة NICE NG12 في هذه القصة أقل من ٣.")
+          : tx("No referral. Safety-net: return if it changes, bleeds, or looks different from the patient's other moles.", "لا تحويل. شبكة أمان: العودة إذا تغيّرت أو نزلت أو بدت مختلفة عن شامات المريض الأخرى.");
+    if (lang() === "ar") {
+      return [
+        "مستشفى الحرس الوطني، المدينة المنورة — طب الأسرة",
+        "ملاحظة تعليمية. ليست مريضاً حقيقياً. ليست نموذج المستشفى الرسمي.",
+        "",
+        "من: " + v.whoAr + ".",
+        v.siteAr + ".",
+        v.skinAr ? ("نوع البشرة في الأرشيف: " + v.skinAr + ".") : "فيتزباتريك: غير مسجّل.",
+        "القصة (مبنية): " + v.durationAr + " " + v.changeAr,
+        "القلق: " + v.worryAr,
+        "الخطورة: " + v.risksAr,
+        "",
+        "تشخيص الأرشيف: " + (c.diagnosisPath || [c.diagnosis]).join(" → ") + " (" + c.confirm + ").",
+        "قائمة النقاط الثلاث، قراءة تعليمية: " + threeScore(c.three) + " / 3.",
+        "قائمة NICE NG12 السبعة الموزونة من القصة: " + n + (n >= 3 ? " — ٣ أو أكثر." : " — أقل من ٣."),
+        "البطة القبيحة في القصة: " + (v.ugly ? "نعم" : "لا") + ".",
+        "",
+        "الطلب: " + ask,
+        "",
+        "التوثيق: صورة عامة بمسطرة، وصورة تنظير، والتاريخ، والموضع، ونوع الضوء. اذكر إن أجبرك الهلام أو الشعر أو الوهج أو الغشاوة على إعادة الالتقاط.",
+        "الصورة: " + c.id + " · " + c.license + " · " + c.attribution + " · " + c.sourceUrl
+      ].join("\n");
+    }
     return [
       "National Guard Hospital, Medina — family medicine",
       "Teaching note. Not a real patient. Not an official hospital form.",
@@ -509,7 +575,7 @@
     const lic = c.license === "CC-0" ? t("commercialOk") : t("commercialAttr");
     return `<div class="feedback ${ok ? "ok" : "bad"}"><b>${esc(ok ? t("correct") : t("incorrect"))}</b></div>
       <h2>${esc(t("explanation"))}</h2>
-      <p>${esc(c.explain)}</p>
+      <p>${esc(explainOf(c))}</p>
       <p class="note">${esc(t("threeMo"))}</p>
       <h2>${esc(t("trapTitle"))}</h2>
       <p>${esc(trapLine(c))}</p>
@@ -520,11 +586,10 @@
       <p><button class="btn" data-copy="1">${esc(t("copyLetter"))}</button></p>
       <h2>${esc(t("docTitle"))}</h2>
       <ul class="prose">
-        <li>Clinical overview with a ruler, plus the dermoscopic frame.</li>
-        <li>Date, site, and which light you used.</li>
-        <li>3-point score and the NICE weighted 7-point score from the history.</li>
-        <li>Whether you retook a dirty frame.</li>
-        <li>What you told the patient to come back for.</li>
+        ${(lang() === "ar"
+          ? ["صورة عامة بمسطرة، مع إطار التنظير.", "التاريخ والموضع ونوع الضوء.", "درجة النقاط الثلاث ودرجة NICE السبعة الموزونة من القصة.", "هل أعدت التقاط إطار وسخ.", "بماذا أخبرت المريض أن يعود."]
+          : ["Clinical overview with a ruler, plus the dermoscopic frame.", "Date, site, and which light you used.", "3-point score and the NICE weighted 7-point score from the history.", "Whether you retook a dirty frame.", "What you told the patient to come back for."]
+        ).map(line => `<li>${esc(line)}</li>`).join("")}
       </ul>
       <dl class="facts">
         <dt>${esc(t("ground"))}</dt><dd>${esc(c.diagnosisPath.join(" → "))}</dd>
@@ -637,10 +702,10 @@
       return `<button class="${cls}" data-compare="${c.id}" ${compare.revealed ? "disabled" : ""}>${esc(c.id)}</button>`;
     };
     return `<section><h1>${esc(t("compareTitle"))}</h1><p>${esc(t("compareLead"))}</p>
-      <h2>${esc(item.prompt)}</h2>
+      <h2>${esc(field(item, "prompt"))}</h2>
       <div class="pair">${shot(A)}${shot(B)}</div>
       <div class="choices">${btn(A)}${btn(B)}</div>
-      ${compare.revealed ? `<div class="feedback ${compare.picked === item.answer ? "ok" : "bad"}"><p>${esc(item.note)}</p></div>
+      ${compare.revealed ? `<div class="feedback ${compare.picked === item.answer ? "ok" : "bad"}"><p>${esc(field(item, "note"))}</p></div>
         <button class="btn primary" data-compare-next="1">${esc(t("next"))}</button>` : ""}
     </section>`;
   }
@@ -728,39 +793,12 @@
   }
 
   function viewSheet() {
+    const sheet = (D.SHEET && (lang() === "ar" ? D.SHEET.ar : D.SHEET.en)) || "";
     return `<section class="sheet">
       <h1>${esc(t("sheetTitle"))}</h1>
       <p class="noprint"><button class="btn primary" data-print="1">${esc(t("print"))}</button></p>
       <p>${esc(t("sheetNote"))}</p>
-      <div class="sheetgrid">
-        <article><h2>Step 1 — melanocytic?</h2>
-          <p>Yes: network, aggregated globules, streaks, homogeneous blue, or an acral parallel pattern.</p>
-          <p>If no: SK (cysts, comedo-like openings, fissures), BCC (arborising vessels, leaf-like, blue-grey nests), lacunes (haemangioma), or central scar plus rim network (dermatofibroma). If none of those, do not reassure.</p>
-        </article>
-        <article><h2>Step 2 — only if melanocytic</h2>
-          <p>Benign: one symmetric pattern (reticular, globular, homogeneous, starburst in a child).</p>
-          <p>Suspicious: multicomponent, or chaos plus a clue. Starburst in an adult: refer.</p>
-        </article>
-        <article><h2>3-point checklist</h2>
-          <ol><li>Asymmetry of colour and structure</li><li>Atypical network</li><li>Blue-white structures</li></ol>
-          <p><b>≥ 2 → refer.</b> A lower score does not clear BCC criteria, a parallel ridge pattern, or a suspicious nodule.</p>
-          <p>NICE NG12 weighted 7-point (history, not the dermoscopic 7-point): change in size, irregular shape, irregular colour score 2 each. Diameter ≥7 mm, inflammation, oozing, change in sensation score 1. Total ≥3: suspected-cancer pathway when melanoma is possible. This trainer does not invent a diameter.</p>
-          <p>Flat, unchanged, low-score melanocytic lesions: photograph now and again at 3 months. Dirty frame (gel, hair, glare, blur): retake before you decide.</p>
-        </article>
-        <article><h2>Acral</h2>
-          <p>Furrow = benign pattern. Ridge = melanoma until proved otherwise. Lattice and fibrillar are benign variants. The checklist was not built for palms and soles.</p>
-          <p>Nail set: not in this build. A wide irregular band or pigment on the proximal fold is referred.</p>
-        </article>
-        <article><h2>Family medicine action</h2>
-          <p>Reassure — stereotypical SK, haemangioma, dermatofibroma, or a single benign pattern.</p>
-          <p>Monitor — benign pattern, no history of change, photograph it.</p>
-          <p>Refer — BCC, uncertain lesions, adult starburst.</p>
-          <p>Excise — melanoma pathway. From clinic this is an urgent referral for excision, not a watch-and-wait.</p>
-        </article>
-        <article><h2>Do not</h2>
-          <p>Do not use this card on a patient. Feature ticks in the app are a teaching read, not a signed dermoscopic report. Darker-skin V–VI dermoscopy in the gallery is “benign, not further specified”.</p>
-        </article>
-      </div>
+      <div class="sheetgrid">${sheet}</div>
     </section>`;
   }
 
@@ -770,28 +808,56 @@
       <p class="note">Educational aid. Not a medical device and not a National Guard Hospital protocol.</p></section>`;
   }
 
+  function licenceNote(c) {
+    if (c.nc || String(c.license || "").indexOf("NC") >= 0) return t("ncFlag");
+    if (c.license === "schematic") return tx("Original drawing. Not a photograph.", "رسم أصلي. ليست صورة.");
+    if (c.license === "CC-0") return t("commercialOk");
+    if (c.license === "CC-BY-SA") return tx("Attribution and share-alike stay with the image.", "تبقى النسبة والمشاركة بالمثل مع الصورة.");
+    return t("commercialAttr");
+  }
+  function creditPool() { return all().concat(D.moduleCases || []); }
+  function licenceTallies(list) {
+    const seen = new Set();
+    const counts = { "CC-0": 0, "CC-BY": 0, "CC-BY-SA": 0, schematic: 0, other: 0, nc: 0, darker: 0 };
+    list.forEach(c => {
+      const key = c.file || c.id;
+      if (seen.has(key)) return;
+      seen.add(key);
+      if (c.nc || String(c.license || "").indexOf("NC") >= 0) counts.nc += 1;
+      if (Object.prototype.hasOwnProperty.call(counts, c.license)) counts[c.license] += 1;
+      else counts.other += 1;
+      if (c.fitzpatrick === "IV" || c.fitzpatrick === "V" || c.fitzpatrick === "VI") counts.darker += 1;
+    });
+    counts.files = seen.size;
+    return counts;
+  }
+
   function viewCredits() {
-    const rows = all().map(c => `<tr>
+    const pool = creditPool();
+    const rows = pool.map(c => `<tr>
       <td>${esc(c.id)}</td>
       <td>${esc(c.role)}</td>
       <td><span class="lic ${c.license === "CC-BY" ? "by" : ""}">${esc(c.license)}</span></td>
-      <td>${c.nc ? esc(t("ncFlag")) : esc(c.license === "CC-0" ? t("commercialOk") : t("commercialAttr"))}</td>
+      <td>${esc(licenceNote(c))}</td>
       <td>${esc(c.attribution)}</td>
       <td>${esc(c.fitzpatrick || "—")}</td>
       <td>${esc(c.confirm)}</td>
       <td><a href="${esc(c.sourceUrl)}">${esc(c.id)}</a></td>
     </tr>`).join("");
     const unused = (D.NOT_USED || []).map(r => `<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join("");
-    const m = D.imageMeta || {};
+    const m = licenceTallies(pool);
     return `<section><h1>${esc(t("creditsTitle"))}</h1>
       <p>${esc(t("creditsLead"))}</p>
       <ul class="stats">
-        <li>CC-0 <b>${(m.byLicense && m.byLicense["CC-0"]) || 0}</b></li>
-        <li>CC-BY <b>${(m.byLicense && m.byLicense["CC-BY"]) || 0}</b></li>
-        <li>CC-BY-NC <b>${m.ccByNc || 0}</b></li>
+        <li>CC-0 <b>${m["CC-0"]}</b></li>
+        <li>CC-BY <b>${m["CC-BY"]}</b></li>
+        <li>CC-BY-SA <b>${m["CC-BY-SA"]}</b></li>
+        <li>${esc(tx("Schematic", "مخطط"))} <b>${m.schematic}</b></li>
+        <li>CC-BY-NC <b>${m.nc}</b></li>
+        <li>${esc(tx("Fitzpatrick IV–VI photographs", "صور فيتزباتريك ٤–٦"))} <b>${m.darker}</b></li>
       </ul>
       <div class="tablewrap"><table>
-        <thead><tr><th>ISIC id</th><th>Role</th><th>${esc(t("licence"))}</th><th></th><th>${esc(t("attribution"))}</th><th>${esc(t("fitz"))}</th><th>${esc(t("confirm"))}</th><th>${esc(t("source"))}</th></tr></thead>
+        <thead><tr><th>${esc(tx("Id", "المعرّف"))}</th><th>${esc(tx("Role", "الدور"))}</th><th>${esc(t("licence"))}</th><th></th><th>${esc(t("attribution"))}</th><th>${esc(t("fitz"))}</th><th>${esc(t("confirm"))}</th><th>${esc(t("source"))}</th></tr></thead>
         <tbody>${rows}</tbody>
       </table></div>
       <h2>Surveyed, not bundled</h2>
@@ -810,10 +876,180 @@
     return `<section><h1>${esc(t("roadTitle"))}</h1><p>${esc(t("roadLead"))}</p><ol class="prose">${items}</ol></section>`;
   }
 
+  function optionLabel(opt) { return lang() === "ar" && opt.ar ? opt.ar : opt.en; }
+
+  function sameSet(a, b) {
+    const left = (a || []).slice().sort().join("|");
+    const right = (b || []).slice().sort().join("|");
+    return left === right;
+  }
+
+  function startModule(id) {
+    const c = moduleById(id);
+    if (!c) return;
+    msession = {
+      id: id, step: 0, revealed: null,
+      picks: {},
+      scope: { z: 1.15, x: 0, y: 0, hair: false, gel: false, glare: false, blur: false, pressure: false, pol: false }
+    };
+  }
+
+  function moduleCorrect(c, picks) {
+    return (c.questions || []).every(q => {
+      if (q.kind === "flags") return sameSet(picks[q.id] || [], q.answer || []);
+      return picks[q.id] === q.answer;
+    });
+  }
+
+  function viewModule(name) {
+    const lesson = (D.moduleLessons || {})[name];
+    const list = moduleCases(name);
+    const rows = list.map(c => `<button class="caserow" data-open-module="${esc(c.id)}">
+      <img src="${esc(c.file)}" alt="">
+      <span><b>${esc(field(c, "title"))}</b><small>${esc(c.id)} · ${esc(c.license)}${c.fitzpatrick ? " · F" + esc(c.fitzpatrick) : ""}${c.schematic ? " · " + esc(t("schematicBadge")) : ""}</small></span>
+    </button>`).join("");
+    return `<section>
+      <h1>${esc(field(lesson, "title"))}</h1>
+      <article class="prose">${field(lesson, "html")}</article>
+      <h2>${esc(t("tabCases"))}</h2>
+      <p>${list.length} ${esc(t("caseCount"))}</p>
+      <div class="caselist">${rows}</div>
+    </section>`;
+  }
+
+  function viewModuleCase() {
+    if (!msession) {
+      const name = route === "nailcase" ? "nail" : "keratin";
+      const first = moduleCases(name)[0];
+      if (!first) return "";
+      startModule(first.id);
+    }
+    const c = moduleById(msession.id);
+    if (!c) return "";
+    const questions = c.questions || [];
+    const q = questions[msession.step];
+    const badge = c.schematic
+      ? `<p class="schematic-flag">${esc(t("schematicBadge"))}</p>`
+      : (String(c.imageType || "").indexOf("clinical") === 0 ? `<p class="schematic-flag">${esc(t("clinicalBadge"))}</p>` : `<p class="schematic-flag">${esc(t("dermoBadge"))}</p>`);
+    let body = "";
+    if (!q) body = moduleDone(c);
+    else if (q.kind === "flags") body = moduleFlags(c, q);
+    else body = moduleChoice(c, q);
+    const aside = c.aside ? `<figure class="figure"><img src="${esc(c.aside)}" alt=""><figcaption>${esc(t("asideLead"))}</figcaption></figure>` : "";
+    return `<section class="player">
+      <p class="kicker">${esc(field(c, "title"))} · ${esc(c.id)}</p>
+      <div class="playergrid"><div class="scope-col">${badge}${scopeBlock(c, msession.scope)}${aside}</div>
+      <div><article class="vignette"><b>${esc(t("vignetteTitle"))}</b><p>${esc(field(c, "stem"))}</p></article>${body}</div></div>
+    </section>`;
+  }
+
+  function moduleChoice(c, q) {
+    const picked = msession.picks[q.id];
+    const revealed = msession.revealed === q.id;
+    const buttons = (q.options || []).map(opt => {
+      let cls = "choice";
+      if (revealed && opt.id === q.answer) cls += " good";
+      if (revealed && opt.id === picked && opt.id !== q.answer) cls += " bad";
+      if (picked === opt.id) cls += " on";
+      return `<button class="${cls}" data-mpick="${esc(q.id)}" data-mval="${esc(opt.id)}" ${revealed ? "disabled" : ""}>${esc(optionLabel(opt))}</button>`;
+    }).join("");
+    const last = questionsLast(c, q.id);
+    let fb = "";
+    if (revealed) {
+      const ok = picked === q.answer;
+      fb = `<div class="feedback ${ok ? "ok" : "bad"}"><b>${esc(ok ? t("correct") : t("incorrect"))}</b>
+        <span>${esc(t("expected"))}: ${esc(optionLabel((q.options || []).find(o => o.id === q.answer) || { en: q.answer }))}</span></div>
+        <button class="btn primary" data-madvance="1">${esc(last ? t("finish") : t("next"))}</button>`;
+    }
+    return `<h2>${esc(field(q, "en") ? (lang() === "ar" && q.ar ? q.ar : q.en) : "")}</h2><div class="choices">${buttons}</div>${fb}`;
+  }
+
+  function moduleFlags(c, q) {
+    const picked = msession.picks[q.id] || [];
+    const revealed = msession.revealed === q.id;
+    const buttons = (q.options || []).map(opt => {
+      const on = picked.indexOf(opt.id) >= 0;
+      const want = (q.answer || []).indexOf(opt.id) >= 0;
+      const bad = revealed && on !== want;
+      return `<button class="toggle ${on ? "on" : ""} ${revealed && want ? "good" : ""} ${bad ? "bad" : ""}" data-mflag="${esc(opt.id)}" aria-pressed="${on}" ${revealed ? "disabled" : ""}>${esc(optionLabel(opt))}</button>`;
+    }).join("");
+    let fb = "";
+    if (revealed) {
+      const ok = sameSet(picked, q.answer || []);
+      fb = `<div class="feedback ${ok ? "ok" : "bad"}"><b>${esc(ok ? t("correct") : t("incorrect"))}</b></div>
+        <button class="btn primary" data-madvance="1">${esc(t("next"))}</button>`;
+    } else {
+      fb = `<button class="btn primary" data-mlock="${esc(q.id)}">${esc(t("lock"))}</button>`;
+    }
+    return `<h2>${esc(lang() === "ar" && q.ar ? q.ar : q.en)}</h2><div class="toggles">${buttons}</div>${fb}`;
+  }
+
+  function questionsLast(c, qid) {
+    const qs = c.questions || [];
+    return qs.length && qs[qs.length - 1].id === qid;
+  }
+
+  function moduleDone(c) {
+    const ok = moduleCorrect(c, msession.picks);
+    const lic = licenceNote(c);
+    const back = c.module === "nail" ? "nail" : "keratin";
+    return `<div class="feedback ${ok ? "ok" : "bad"}"><b>${esc(ok ? t("correct") : t("incorrect"))}</b></div>
+      <h2>${esc(t("explanation"))}</h2>
+      <p>${esc(explainOf(c))}</p>
+      <p class="note">${esc(t("ticksNote"))}</p>
+      <dl class="facts">
+        <dt>${esc(t("ground"))}</dt><dd>${esc((c.diagnosisPath || [c.diagnosis]).join(" → "))}</dd>
+        <dt>${esc(t("confirm"))}</dt><dd>${esc(c.confirm || t("notRecorded"))}</dd>
+        <dt>${esc(t("fitz"))}</dt><dd>${esc(c.fitzpatrick || t("notRecorded"))}</dd>
+        <dt>${esc(t("licence"))}</dt><dd><span class="lic">${esc(c.license)}</span> ${esc(c.licenseName || "")} ${esc(lic)}</dd>
+        <dt>${esc(t("attribution"))}</dt><dd>${esc(c.attribution || "")}</dd>
+        <dt>${esc(t("source"))}</dt><dd><a href="${esc(c.sourceUrl)}">${esc(c.sourceUrl)}</a></dd>
+      </dl>
+      <div class="row">
+        <button class="btn" data-mretry="1">${esc(t("again"))}</button>
+        <button class="btn primary" data-go="${back}">${esc(t("moduleBack"))}</button>
+      </div>`;
+  }
+
   document.addEventListener("click", (ev) => {
-    const el = ev.target.closest("[data-go],[data-jump],[data-lesson],[data-filter],[data-open],[data-pick],[data-tick],[data-lock],[data-advance],[data-retry],[data-another],[data-pattern],[data-pattern-next],[data-pattern-reset],[data-spot-next],[data-compare],[data-compare-next],[data-rapid],[data-rapid-start],[data-reset],[data-print],[data-spot],[data-flag],[data-ugly],[data-scope],[data-zoom],[data-lab],[data-copy]");
+    const el = ev.target.closest("[data-go],[data-jump],[data-lesson],[data-filter],[data-open],[data-pick],[data-tick],[data-lock],[data-advance],[data-retry],[data-another],[data-pattern],[data-pattern-next],[data-pattern-reset],[data-spot-next],[data-compare],[data-compare-next],[data-rapid],[data-rapid-start],[data-reset],[data-print],[data-spot],[data-flag],[data-ugly],[data-scope],[data-zoom],[data-lab],[data-copy],[data-open-module],[data-mpick],[data-mflag],[data-mlock],[data-madvance],[data-mretry]");
     if (!el) return;
     if (el.hasAttribute("data-go")) { go(el.getAttribute("data-go")); return; }
+    if (el.hasAttribute("data-open-module")) {
+      const id = el.getAttribute("data-open-module");
+      const c = moduleById(id);
+      startModule(id);
+      location.hash = c && c.module === "nail" ? "nailcase" : "keratincase";
+      route = location.hash.slice(1);
+      render();
+      return;
+    }
+    if (el.hasAttribute("data-mpick")) {
+      msession.picks[el.getAttribute("data-mpick")] = el.getAttribute("data-mval");
+      msession.revealed = el.getAttribute("data-mpick");
+      render();
+      return;
+    }
+    if (el.hasAttribute("data-mflag")) {
+      const id = el.getAttribute("data-mflag");
+      const cur = msession.picks.flags || [];
+      msession.picks.flags = cur.indexOf(id) >= 0 ? cur.filter(x => x !== id) : cur.concat([id]);
+      render();
+      return;
+    }
+    if (el.hasAttribute("data-mlock")) {
+      msession.revealed = el.getAttribute("data-mlock");
+      if (!msession.picks.flags) msession.picks.flags = [];
+      render();
+      return;
+    }
+    if (el.hasAttribute("data-madvance")) {
+      msession.step += 1;
+      msession.revealed = null;
+      render();
+      return;
+    }
+    if (el.hasAttribute("data-mretry")) { startModule(msession.id); render(); return; }
     if (el.hasAttribute("data-jump")) {
       const j = el.getAttribute("data-jump");
       if (el.hasAttribute("data-random") || j === "case" && el.hasAttribute("data-random")) {
@@ -876,7 +1112,8 @@
       return;
     }
     if (el.hasAttribute("data-scope") || el.hasAttribute("data-zoom")) {
-      const sc = route === "lab" ? lab.scope : session.scope;
+      const sc = activeScope();
+      if (!sc) return;
       if (el.hasAttribute("data-zoom")) {
         const z = el.getAttribute("data-zoom");
         if (z === "in") sc.z = Math.min(3.4, sc.z + 0.28);

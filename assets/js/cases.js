@@ -602,7 +602,7 @@ window.DERM.cases = [
       "melanoma",
       "acral"
     ],
-    "explain": "Histopathology: melanoma NOS, acral site. The archive special-site field is acral palms or soles. No licence-clear image in this build is tagged as fingernail or toenail, so this is not presented as a nail case. Chaotic acral pigment is excised, not monitored.",
+    "explain": "Histopathology: melanoma NOS, acral site. The archive special-site field is acral palms or soles. This case is not a nail. Nail lesions are in the nail module. Chaotic acral pigment is excised, not monitored.",
     "hotspot": null,
     "sourceUrl": "https://api.isic-archive.com/images/ISIC_0011270/",
     "attribution": "Anonymous",

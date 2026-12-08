@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 980" role="img" aria-labelledby="t">
+  <title id="t">Schematic of subungual blood globules with a clear proximal nail fold</title>
+  <rect width="800" height="980" fill="#f6efe6"/>
+  <rect x="220" y="30" width="360" height="900" rx="150" fill="#e7c6a6"/>
+  <path d="M260 248c46-70 234-70 280 0 10 18-22 70-140 70S250 266 260 248z" fill="#d7b394"/>
+  <rect x="300" y="248" width="200" height="460" rx="28" fill="#fbf7f2" stroke="#c8ad93" stroke-width="4"/>
+  <path d="M314 286c48 62 124 62 172 0v-16c-48 46-124 46-172 0z" fill="#f3e4d6"/>
+  <g>
+    <circle cx="360" cy="560" r="28" fill="#6e2a3a"/>
+    <circle cx="410" cy="590" r="36" fill="#8e2430"/>
+    <circle cx="455" cy="545" r="22" fill="#5c3148"/>
+    <circle cx="385" cy="500" r="16" fill="#a33b3b"/>
+    <circle cx="440" cy="500" r="12" fill="#7a3038"/>
+  </g>
+  <rect x="300" y="674" width="200" height="34" rx="4" fill="#fffaf6"/>
+</svg>
